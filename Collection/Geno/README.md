@@ -7,6 +7,14 @@ Or:
 local Geno = require(path.to.Geno)
 ```
 
+## Library Methods:
+```Luau
+-- Default:
+lib.Origin = -60
+
+-- Set To -340 If You Want To Push It Back Further.
+```
+
 # Creating A Window:
 ```Luau
 local farm = Geno:Window("Farm")
