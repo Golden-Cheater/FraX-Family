@@ -1,3 +1,11 @@
+# FraX Geno
+
+The First Member Of The __FraX Family__.
+
+> Discord: https://discord.gg/reEC56mJAy
+
+---
+
 # Installation:
 ```Luau
 local Geno = loadstring(game:HttpGet("https://raw.githubusercontent.com/Golden-Cheater/FraX-Family/refs/heads/main/Collection/Geno/src.luau"))()
