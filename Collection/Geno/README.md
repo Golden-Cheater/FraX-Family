@@ -21,6 +21,18 @@ local Geno = require(path.to.Geno)
 lib.Origin = -60
 
 -- Set To -340 If You Want To Push It Back Further.
+
+-- Toggle Keybind.
+Geno.Keybind = Enum.KeyCode.P
+
+-- Disable:
+Geno.Keybind = nil
+
+-- Background Blur.
+Geno.Blur = true
+
+-- Disable:
+Geno.Blur = false
 ```
 
 # Creating A Window:
@@ -32,9 +44,6 @@ Window with options:
 local farm = Geno:Window("Farm",{
   Size = Vector2.new(150,200),
   Lock = false,
-  
-  -- Toggle Keybind.
-  Keybind = Enum.KeyCode.P,
   
   -- Window Position Controls.
   X = 20,
@@ -215,6 +224,32 @@ print(fruit:Get())
 print(fruit.Value)
 ```
 
+## Multi-select:
+
+```Luau
+local parts = farm:Dropdown("Parts",{
+  Limit = 2,
+  Column = {
+    "Head",
+    "Torso",
+    "HumanoidRootPart"
+  }
+},print)
+```
+
+## Unlimited selection:
+
+```Luau
+local parts = farm:Dropdown("Parts",{
+  Limit = true,
+  Column = {
+    "Head",
+    "Torso",
+    "HumanoidRootPart"
+  }
+},print)
+```
+
 # Folders:
 
 ```Luau
@@ -258,6 +293,40 @@ vip:Input("Code")
 vip:Label("Status")
 
 local nested = vip:Folder("Extra")
+```
+
+# Color Wheels:
+
+```Luau
+local color = farm:ColorWheel("Color",function(color,alpha)
+  print(color,alpha)
+end,{
+  Default = "#FF0000",
+  Alpha = 1
+})
+```
+
+## Color Wheel Methods:
+
+```Luau
+-- Hex.
+color:Set("#00FF00")
+
+-- RGB.
+color:Set(255,0,0)
+
+-- Color3.
+color:Set(Color3.new(0,0,1))
+
+-- Set alpha.
+color:Set("#FFFFFF",.5)
+
+-- Get color.
+print(color:Get())
+print(color.Value)
+
+-- Rename.
+color:Title("Accent")
 ```
 
 # Themes:
