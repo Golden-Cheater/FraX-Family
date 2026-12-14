@@ -4,6 +4,7 @@ local plrs = ref(game:GetService("Players"))
 local uis = ref(game:GetService("UserInputService"))
 local tweens = ref(game:GetService("TweenService"))
 local lighting = ref(game:GetService("Lighting"))
+local guis = ref(game:GetService("GuiService"))
 local studio = ref(game:GetService("RunService")):IsStudio()
 local coregui = ref(game:GetService("CoreGui"))
 local workspace = ref(game:GetService("Workspace"))
@@ -12,30 +13,31 @@ local env:any = fenv.getgenv and fenv.getgenv() or _G
 
 local mousebtn,touch,mousemove = Enum.UserInputType.MouseButton1,Enum.UserInputType.Touch,Enum.UserInputType.MouseMovement
 local mobile = uis.TouchEnabled and not uis.KeyboardEnabled
+local black,white = Color3.new(0,0,0),Color3.new(1,1,1)
 
 local lib:any = {}
 lib.Origin = -60
 
 local magma = {
-  Window = Color3.fromRGB(31,25,25),
-  Title_Bg = Color3.fromRGB(20,16,17),
-  Bar_Line = Color3.fromRGB(224,103,58),
-  Btn = Color3.fromRGB(45,36,36),
-  Btn_Hover = Color3.fromRGB(62,45,42),
-  Btn_Press = Color3.fromRGB(224,103,58),
-  Checkbox = Color3.fromRGB(20,16,17),
-  Checkbox_Fill = Color3.fromRGB(224,103,58),
-  Slider_Track = Color3.fromRGB(45,36,36),
-  Slider_Fill = Color3.fromRGB(224,103,58),
-  Input = Color3.fromRGB(20,16,17),
-  Dropdown_Item = Color3.fromRGB(45,36,36),
-  Dropdown_Item_Hover = Color3.fromRGB(224,103,58),
-  ScrollBar = Color3.fromRGB(224,103,58),
-  Text = Color3.fromRGB(246,239,235),
-  Dim = Color3.fromRGB(171,157,151),
-  Mob = Color3.fromRGB(20,16,17),
-  Mob_Btn = Color3.fromRGB(45,36,36),
-  Mob_Text = Color3.fromRGB(224,103,58),
+  Window = Color3.fromRGB(48,29,24),
+  Title_Bg = Color3.fromRGB(34,20,17),
+  Bar_Line = Color3.fromRGB(255,106,36),
+  Btn = Color3.fromRGB(66,40,32),
+  Btn_Hover = Color3.fromRGB(90,52,38),
+  Btn_Press = Color3.fromRGB(255,142,48),
+  Checkbox = Color3.fromRGB(34,20,17),
+  Checkbox_Fill = Color3.fromRGB(255,106,36),
+  Slider_Track = Color3.fromRGB(66,40,32),
+  Slider_Fill = Color3.fromRGB(255,106,36),
+  Input = Color3.fromRGB(34,20,17),
+  Dropdown_Item = Color3.fromRGB(66,40,32),
+  Dropdown_Item_Hover = Color3.fromRGB(255,106,36),
+  ScrollBar = Color3.fromRGB(255,106,36),
+  Text = Color3.fromRGB(255,243,232),
+  Dim = Color3.fromRGB(196,160,140),
+  Mob = Color3.fromRGB(34,20,17),
+  Mob_Btn = Color3.fromRGB(66,40,32),
+  Mob_Text = Color3.fromRGB(255,106,36),
 }
 
 local themes:any = {
@@ -80,25 +82,25 @@ lib.Theme:Add("Moss",{
 })
 
 lib.Theme:Add("Volcano",{
-  Window = Color3.fromRGB(34,25,24),
-  Title_Bg = Color3.fromRGB(22,16,17),
-  Bar_Line = Color3.fromRGB(235,91,45),
-  Btn = Color3.fromRGB(49,35,33),
-  Btn_Hover = Color3.fromRGB(68,44,39),
-  Btn_Press = Color3.fromRGB(255,112,48),
-  Checkbox = Color3.fromRGB(22,16,17),
-  Checkbox_Fill = Color3.fromRGB(255,112,48),
-  Slider_Track = Color3.fromRGB(49,35,33),
-  Slider_Fill = Color3.fromRGB(255,112,48),
-  Input = Color3.fromRGB(22,16,17),
-  Dropdown_Item = Color3.fromRGB(49,35,33),
-  Dropdown_Item_Hover = Color3.fromRGB(255,112,48),
-  ScrollBar = Color3.fromRGB(255,112,48),
-  Text = Color3.fromRGB(250,241,235),
-  Dim = Color3.fromRGB(177,151,140),
-  Mob = Color3.fromRGB(22,16,17),
-  Mob_Btn = Color3.fromRGB(49,35,33),
-  Mob_Text = Color3.fromRGB(255,112,48),
+  Window = Color3.fromRGB(22,14,15),
+  Title_Bg = Color3.fromRGB(13,8,9),
+  Bar_Line = Color3.fromRGB(214,38,46),
+  Btn = Color3.fromRGB(35,22,23),
+  Btn_Hover = Color3.fromRGB(52,30,32),
+  Btn_Press = Color3.fromRGB(214,38,46),
+  Checkbox = Color3.fromRGB(13,8,9),
+  Checkbox_Fill = Color3.fromRGB(214,38,46),
+  Slider_Track = Color3.fromRGB(35,22,23),
+  Slider_Fill = Color3.fromRGB(214,38,46),
+  Input = Color3.fromRGB(13,8,9),
+  Dropdown_Item = Color3.fromRGB(35,22,23),
+  Dropdown_Item_Hover = Color3.fromRGB(214,38,46),
+  ScrollBar = Color3.fromRGB(214,38,46),
+  Text = Color3.fromRGB(246,236,236),
+  Dim = Color3.fromRGB(166,142,144),
+  Mob = Color3.fromRGB(13,8,9),
+  Mob_Btn = Color3.fromRGB(35,22,23),
+  Mob_Text = Color3.fromRGB(214,38,46),
 })
 
 function lib.Theme:Set(name:string)
@@ -191,6 +193,35 @@ local function Hover(trigger:any,target:any,hoverRole:string?,normalRole:string?
   end)
 end
 
+local function Pos(i:InputObject):Vector2
+  if i.UserInputType == touch then
+    local p,o = i.Position,guis:GetGuiInset()
+    return Vector2.new(p.X+o.X,p.Y+o.Y)
+  end
+  return uis:GetMouseLocation()
+end
+
+local function Drag(obj:any,fn:(InputObject)->(),fin:(()->())?)
+  obj.InputBegan:Connect(function(i:InputObject)
+    local t = i.UserInputType
+    if t ~= mousebtn and t ~= touch then return end
+    local sf:any = obj:FindFirstAncestorOfClass("ScrollingFrame")
+    if sf then sf.ScrollingEnabled = false end
+    fn(i)
+    local move:any,done:any
+    move = uis.InputChanged:Connect(function(m:InputObject)
+      if m == i or m.UserInputType == mousemove or m.UserInputType == touch then fn(m) end
+    end)
+    done = uis.InputEnded:Connect(function(e:InputObject)
+      if e.UserInputType ~= t then return end
+      move:Disconnect()
+      done:Disconnect()
+      if sf then sf.ScrollingEnabled = true end
+      if fin then fin() end
+    end)
+  end)
+end
+
 local function ParseColor(...:any):Color3?
   local a,b,c = ...
   if typeof(a) == "Color3" then return a end
@@ -219,11 +250,11 @@ local function ParseColor(...:any):Color3?
   return Color3.fromRGB(math.clamp(r,0,255),math.clamp(g,0,255),math.clamp(bl,0,255))
 end
 
-local function Handle(read:()->any):any
+local function Handle(read:()->any,str:(()->string)?):any
   local h:any = {}
   setmetatable(h,{
     __index = function(_,k) if k == "Value" then return read() end return nil end,
-    __tostring = function() return tostring(read()) end,
+    __tostring = function() return str and str() or tostring(read()) end,
     __concat = function(a:any,b:any) return tostring(a)..tostring(b) end,
   })
   function h:Get() return self end
@@ -233,13 +264,15 @@ end
 local curscale = 1
 local function Scale():number
   local cam = workspace.CurrentCamera
-  curscale = math.max((cam and cam.ViewportSize.Y or 1080)/1080,.8)
+  local v = cam and cam.ViewportSize or Vector2.new(1920,1080)
+  curscale = math.max(math.min(v.X/1008,v.Y/450),.8)
   return curscale
 end
 
 local layout:{any} = {}
 local nextx:number? = nil
 local top = 1
+local mscale:any = nil
 
 local function Apply()
   local s = Scale()
@@ -247,19 +280,16 @@ local function Apply()
     w.frame.Position = UDim2.new(.5,w.x*s,0,w.y*s)
     w.ui.Scale = s
   end
+  if mscale then mscale.Scale = s/.8 end
 end
 
 local conn:RBXScriptConnection? = nil
+local camconn:RBXScriptConnection? = nil
 local function Hook()
   if conn then conn:Disconnect() end
   local cam = workspace.CurrentCamera
   conn = cam and cam:GetPropertyChangedSignal("ViewportSize"):Connect(Apply) or nil
 end
-Hook()
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-  Hook()
-  Apply()
-end)
 
 local function Resolve():Instance?
   if studio then
@@ -276,27 +306,40 @@ local function Resolve():Instance?
 end
 
 local keyconn:any = nil
+local key:any = nil
 local blur:any = nil
-local bluron = false
+local bluron = true
 
-local function Show(gui:any,state:boolean)
-  local gui = env.__FraX
-  for _,v in gui:GetChildren() do
-    if v ~= env.__FraXMobile then
-      if v:IsA("GuiObject") then
-        v.Visible = state
-      end
-    end
+local function Blur(state:boolean)
+  if state and not blur then
+    blur = New("BlurEffect",{
+      Size = 8,
+      Parent = lighting
+    })
   end
+
   if blur then
-    blur:Destroy()
-    blur = nil
-  end
-  if state and bluron then
-    blur = New("BlurEffect",{Size = 10,Parent = lighting})
+    blur.Enabled = state
   end
 end
-env.__FraXShown = true
+
+local function Update()
+  Blur(bluron and env.__FraXShown ~= false)
+end
+
+local function Show(state:boolean)
+  env.__FraXShown = state
+  local gui = env.__FraX
+  if typeof(gui) ~= "Instance" then return end
+  local mob = env.__FraXMobile
+  for _,v in gui:GetChildren() do
+    if v ~= mob and v:IsA("GuiObject") then
+      v.Visible = state
+    end
+  end
+  Update()
+end
+
 local function Mobile(parent:Instance)
   local frame = New("Frame",{
     Name = "FraX Controls",
@@ -305,9 +348,9 @@ local function Mobile(parent:Instance)
     AnchorPoint = Vector2.new(0,.5),
     BackgroundColor3 = "Mob",
     BorderSizePixel = 0,
-    --C = 2,
     Parent = parent
   })
+  mscale = New("UIScale",{Scale = Scale()/.8,Parent = frame})
   env.__FraXMobile = frame
   local switch = New("TextButton",{
     Size = UDim2.new(1,0,0,16),
@@ -370,8 +413,7 @@ local function Mobile(parent:Instance)
       dragged = false
       return
     end
-    env.__FraXShown = not env.__FraXShown
-    Show(cur,env.__FraXShown)
+    Show(not env.__FraXShown)
   end)
   lock.Activated:Connect(function()
     if dragged then
@@ -395,15 +437,33 @@ local function GetGui():any
       Parent = Resolve(),
     })
     env.__FraX = ui
+    env.__FraXShown = true
+    Hook()
+    camconn = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+      Hook()
+      Apply()
+    end)
+    keyconn = uis.InputBegan:Connect(function(i:InputObject,gp:boolean)
+      if key and not gp and i.KeyCode == key then Show(not env.__FraXShown) end
+    end)
+    Update()
     ui.Destroying:Once(function()
       if env.__FraX == ui then env.__FraX = nil end
       table.clear(layout)
       nextx = nil
       top = 1
-      bluron = false
+      mscale = nil
       if keyconn then
         keyconn:Disconnect()
         keyconn = nil
+      end
+      if conn then
+        conn:Disconnect()
+        conn = nil
+      end
+      if camconn then
+        camconn:Disconnect()
+        camconn = nil
       end
       if blur then
         blur:Destroy()
@@ -454,7 +514,7 @@ local function Row(self:any,class:string?,rp:number?,bare:boolean?):any
   if is then
     props.Text = ""
     props.Font = Enum.Font.GothamMedium
-    props.TextSize = 13
+    props.TextSize = 12
     props.TextColor3 = "Text"
     props.TextXAlignment = Enum.TextXAlignment.Left
     props.TextTruncate = Enum.TextTruncate.AtEnd
@@ -555,7 +615,7 @@ function box:Slider(text:string,cb:any,opts:any)
     BackgroundTransparency = 1,
     BorderSizePixel = 0,
     Font = Enum.Font.GothamMedium,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = "Text",
     TextXAlignment = Enum.TextXAlignment.Center,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -589,29 +649,14 @@ function box:Slider(text:string,cb:any,opts:any)
     local v = Snap(min+(max-min)*a)
     local changed = v ~= value
     value = v
-    Label()
+    if changed then Label() end
     local stop = Ratio(v)
     Place(stop+(a-stop)*.3,.07)
     if changed and cb then task.spawn(cb,v) end
   end
 
-  row.InputBegan:Connect(function(i:InputObject)
-    local t = i.UserInputType
-    if t ~= mousebtn and t ~= touch then return end
-    local sf:any = row:FindFirstAncestorOfClass("ScrollingFrame")
-    if sf then sf.ScrollingEnabled = false end
-    Move(i.Position.X)
-    local move:any,done:any
-    move = uis.InputChanged:Connect(function(m:InputObject)
-      if m == i or m.UserInputType == mousemove or m.UserInputType == touch then Move(m.Position.X) end
-    end)
-    done = uis.InputEnded:Connect(function(e:InputObject)
-      if e.UserInputType ~= t then return end
-      move:Disconnect()
-      done:Disconnect()
-      if sf then sf.ScrollingEnabled = true end
-      Place(Ratio(value),.24,Enum.EasingStyle.Back)
-    end)
+  Drag(row,function(i:InputObject) Move(i.Position.X) end,function()
+    Place(Ratio(value),.24,Enum.EasingStyle.Back)
   end)
 
   local h = Handle(function() return value end)
@@ -629,11 +674,19 @@ function box:Slider(text:string,cb:any,opts:any)
 end
 
 function box:Dropdown(text:string,opts:any,cb:any)
+  local o:any = type(opts) == "table" and opts or {}
+  local col:any = o.Column
   local items:{any} = {}
-  local src:any = type(opts) == "table" and (opts.Column or opts) or {}
-  for _,opt in src do table.insert(items,opt) end
+  for k,opt in (col or o) do
+    if col or type(k) == "number" then table.insert(items,opt) end
+  end
+  local lim:any = o.Limit
+  local multi = lim == true or (type(lim) == "number" and lim >= 1)
+  local cap:number = type(lim) == "number" and math.floor(lim) or math.huge
 
-  local title,sel:any = text,nil
+  local title = text
+  local picks:{any} = {}
+  local over:any = nil
   local row = Row(self)
   row.AutomaticSize = Enum.AutomaticSize.Y
   New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,0),Parent = row})
@@ -644,7 +697,7 @@ function box:Dropdown(text:string,opts:any,cb:any)
     AutoButtonColor = false,
     Text = text,
     Font = Enum.Font.GothamMedium,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = "Text",
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -668,31 +721,64 @@ function box:Dropdown(text:string,opts:any,cb:any)
 
   local btns:{[any]:any} = {}
   local built,order = false,0
-  local function Draw()
-    head.Text = sel ~= nil and (title..": "..tostring(sel)) or title
+  local function Names():string
+    local out = table.create(#picks)
+    for i,v in picks do out[i] = tostring(v) end
+    return table.concat(out,", ")
   end
-  local function Select(v:any,silent:boolean?)
-    sel = v
-    Draw()
-    if not silent and cb then task.spawn(cb,v) end
+  local function Draw()
+    head.Text = #picks > 0 and title..": "..Names() or title
   end
   local function Open(state:boolean)
     list.Visible = state
     Twn(arrow,{Rotation = state and 180 or 0},.15)
+  end
+  local function Look(opt:any)
+    local b = btns[opt]
+    if not b then return end
+    local hot = over == opt
+    local role = hot and "Text" or (table.find(picks,opt) and "Dropdown_Item_Hover" or "Dim")
+    local r = tracked[b]
+    if r then r.TextColor3 = role end
+    Twn(b,{BackgroundTransparency = hot and 0 or 1,TextColor3 = Pal()[role]},.1)
+  end
+  local function Pick(opt:any)
+    local at = table.find(picks,opt)
+    if multi then
+      if at then
+        table.remove(picks,at)
+      else
+        local old = #picks >= cap and table.remove(picks,1) or nil
+        table.insert(picks,opt)
+        if old ~= nil then Look(old) end
+      end
+      Draw()
+      Look(opt)
+      if cb then task.spawn(cb,table.clone(picks),opt,at == nil) end
+    else
+      local old = picks[1]
+      over = nil
+      picks[1] = opt
+      Draw()
+      Look(opt)
+      if old ~= nil and old ~= opt then Look(old) end
+      Open(false)
+      if cb then task.spawn(cb,opt) end
+    end
   end
   local function Make(opt:any)
     if btns[opt] then return end
     order += 1
     local b = New("TextButton",{
       Size = UDim2.new(1,0,0,20),
-      BackgroundColor3 = "Dropdown_Item",
+      BackgroundColor3 = "Dropdown_Item_Hover",
       BackgroundTransparency = 1,
       BorderSizePixel = 0,
       AutoButtonColor = false,
       Text = tostring(opt),
       Font = Enum.Font.GothamMedium,
-      TextSize = 13,
-      TextColor3 = "Dim",
+      TextSize = 12,
+      TextColor3 = table.find(picks,opt) and "Dropdown_Item_Hover" or "Dim",
       TextXAlignment = Enum.TextXAlignment.Left,
       TextTruncate = Enum.TextTruncate.AtEnd,
       LayoutOrder = order,
@@ -700,12 +786,15 @@ function box:Dropdown(text:string,opts:any,cb:any)
       Parent = list,
     })
     New("UIPadding",{PaddingLeft = UDim.new(0,6),Parent = b})
-    b.MouseEnter:Connect(function() Twn(b,{BackgroundColor3 = Pal().Dropdown_Item_Hover,BackgroundTransparency = 0,TextColor3 = Pal().Text},.1) end)
-    b.MouseLeave:Connect(function() Twn(b,{BackgroundTransparency = 1,TextColor3 = Pal().Dim},.1) end)
-    b.Activated:Connect(function()
-      Select(opt)
-      Open(false)
+    b.MouseEnter:Connect(function()
+      over = opt
+      Look(opt)
     end)
+    b.MouseLeave:Connect(function()
+      if over == opt then over = nil end
+      Look(opt)
+    end)
+    b.Activated:Connect(function() Pick(opt) end)
     btns[opt] = b
   end
   head.Activated:Connect(function()
@@ -726,7 +815,10 @@ function box:Dropdown(text:string,opts:any,cb:any)
     end
   end
 
-  local h = Handle(function() return sel == nil and "" or sel end)
+  local h = Handle(function()
+    if multi then return table.clone(picks) end
+    return picks[1] == nil and "" or picks[1]
+  end,Names)
   function h:Add(...:any)
     Each({...},function(opt:any)
       if table.find(items,opt) then return end
@@ -746,16 +838,231 @@ function box:Dropdown(text:string,opts:any,cb:any)
         b:Destroy()
         btns[opt] = nil
       end
-      if sel == opt then
-        sel = nil
+      if over == opt then over = nil end
+      local at = table.find(picks,opt)
+      if at then
+        table.remove(picks,at)
         Draw()
       end
     end)
     return self
   end
   function h:Fetch() return table.clone(items) end
-  function h:Set(opt:any) Select(opt,true) return self end
+  function h:Set(...:any)
+    local old = table.clone(picks)
+    table.clear(picks)
+    local a = ...
+    if multi then
+      for _,opt in (type(a) == "table" and a or {...}) do
+        if #picks >= cap then break end
+        if not table.find(picks,opt) then table.insert(picks,opt) end
+      end
+    elseif a ~= nil then
+      picks[1] = a
+    end
+    for _,opt in old do Look(opt) end
+    for _,opt in picks do Look(opt) end
+    Draw()
+    return self
+  end
   function h:Title(t:string) title = t Draw() return self end
+  return h
+end
+
+local huebar = ColorSequence.new({
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(255,0,0)),
+  ColorSequenceKeypoint.new(1/6,Color3.fromRGB(255,255,0)),
+  ColorSequenceKeypoint.new(2/6,Color3.fromRGB(0,255,0)),
+  ColorSequenceKeypoint.new(3/6,Color3.fromRGB(0,255,255)),
+  ColorSequenceKeypoint.new(4/6,Color3.fromRGB(0,0,255)),
+  ColorSequenceKeypoint.new(5/6,Color3.fromRGB(255,0,255)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(255,0,0)),
+})
+local chan = {"R:","G:","B:"}
+
+function box:ColorWheel(text:string,cb:any,opts:any)
+  local o:any = type(opts) == "table" and opts or {}
+  local n:number = (self._w or 112)-6
+  local s:number = n-26
+  local hue,sat,val,alpha = 0,0,1,1
+  local color = white
+  local def = o.Default ~= nil and ParseColor(o.Default) or nil
+  if def then
+    color = def
+    local dh,ds,dv = def:ToHSV()
+    if ds > 0 and dv > 0 then hue = dh end
+    sat,val = ds,dv
+  end
+  if type(o.Alpha) == "number" then alpha = math.clamp(o.Alpha,0,1) end
+
+  local row = Row(self)
+  row.AutomaticSize = Enum.AutomaticSize.Y
+  New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,0),Parent = row})
+  local head = New("TextButton",{
+    Size = UDim2.new(1,0,0,22),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Text = text,
+    Font = Enum.Font.GothamMedium,
+    TextSize = 12,
+    TextColor3 = "Text",
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    LayoutOrder = 1,
+    Parent = row,
+  })
+  New("UIPadding",{PaddingLeft = UDim.new(0,5),PaddingRight = UDim.new(0,22),Parent = head})
+  Hover(head,row)
+  local swatch = New("Frame",{
+    Size = UDim2.fromOffset(14,14),
+    AnchorPoint = Vector2.new(.5,.5),
+    Position = UDim2.new(1,11,.5,0),
+    BackgroundColor3 = color,
+    BorderSizePixel = 0,
+    C = 3,
+    Parent = head,
+  })
+
+  local body:any,sv:any,cur:any,ring:any,hb:any,hcur:any,ab:any,acur:any
+  local fields:{any} = {}
+  local rgb:{number} = {-1,-1,-1}
+  local h:any
+
+  local function Fill(i:number,v:number)
+    if rgb[i] == v then return end
+    rgb[i] = v
+    local f = fields[i]
+    if not f:IsFocused() then f.Text = chan[i]..v end
+  end
+  local function Paint()
+    h.Alpha = alpha
+    swatch.BackgroundColor3 = color
+    if not sv then return end
+    sv.BackgroundColor3 = Color3.fromHSV(hue,1,1)
+    cur.Position = UDim2.fromScale(sat,1-val)
+    ring.Color = color.R*.299+color.G*.587+color.B*.114 > .6 and black or white
+    hcur.Position = UDim2.fromScale(.5,hue)
+    ab.BackgroundColor3 = color
+    acur.Position = UDim2.fromScale(.5,1-alpha)
+    Fill(1,math.round(color.R*255))
+    Fill(2,math.round(color.G*255))
+    Fill(3,math.round(color.B*255))
+  end
+  local function Put(c:Color3?,fire:boolean)
+    color = c or Color3.fromHSV(hue,sat,val)
+    Paint()
+    if fire and cb then task.spawn(cb,color,alpha) end
+  end
+  local function Take(c:Color3,a:number?,fire:boolean)
+    local ch,cs,cv = c:ToHSV()
+    if cs > 0 and cv > 0 then hue = ch end
+    sat,val = cs,cv
+    if a then alpha = math.clamp(a,0,1) end
+    Put(c,fire)
+  end
+
+  local function Build()
+    body = New("Frame",{Size = UDim2.new(1,0,0,n+6),BackgroundTransparency = 1,BorderSizePixel = 0,LayoutOrder = 2,Parent = row})
+    local pad = New("Frame",{
+      Size = UDim2.fromOffset(n,n),
+      AnchorPoint = Vector2.new(.5,0),
+      Position = UDim2.new(.5,0,0,3),
+      BackgroundTransparency = 1,
+      BorderSizePixel = 0,
+      Parent = body,
+    })
+    sv = New("Frame",{Size = UDim2.fromOffset(s,s),BackgroundColor3 = Color3.fromHSV(hue,1,1),BorderSizePixel = 0,C = 2,Parent = pad})
+    local wl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = sv})
+    New("UIGradient",{Transparency = NumberSequence.new(0,1),Parent = wl})
+    local bl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = black,BorderSizePixel = 0,C = 2,Parent = sv})
+    New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(1,0),Parent = bl})
+    cur = New("Frame",{Size = UDim2.fromOffset(8,8),AnchorPoint = Vector2.new(.5,.5),BackgroundTransparency = 1,BorderSizePixel = 0,C = 4,Parent = sv})
+    ring = New("UIStroke",{Color = white,Thickness = 1,Parent = cur})
+
+    hb = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+3,0),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = pad})
+    New("UIGradient",{Rotation = 90,Color = huebar,Parent = hb})
+    hcur = New("Frame",{Size = UDim2.new(1,0,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = black,BorderSizePixel = 0,Parent = hb})
+
+    ab = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+16,0),BackgroundColor3 = color,BorderSizePixel = 0,C = 2,Parent = pad})
+    New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(0,1),Parent = ab})
+    acur = New("Frame",{Size = UDim2.new(1,4,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = white,BorderSizePixel = 0,Parent = ab})
+
+    for i = 1,3 do
+      local f = New("TextBox",{
+        Size = UDim2.new(1/3,-2,0,23),
+        Position = UDim2.new((i-1)/3,i-1,0,s+3),
+        BackgroundColor3 = "Input",
+        BorderSizePixel = 0,
+        PlaceholderText = "",
+        Text = "",
+        Font = Enum.Font.GothamMedium,
+        TextSize = 10,
+        TextColor3 = "Text",
+        ClearTextOnFocus = false,
+        C = 3,
+        Parent = pad,
+      })
+      fields[i] = f
+      f.Focused:Connect(function()
+        f.Text = tostring(rgb[i])
+        f.SelectionStart = 1
+        f.CursorPosition = #f.Text+1
+      end)
+      f.FocusLost:Connect(function()
+        local v = tonumber(f.Text)
+        f.Text = chan[i]..rgb[i]
+        if v then
+          local c = {rgb[1],rgb[2],rgb[3]}
+          c[i] = math.clamp(math.floor(v+.5),0,255)
+          Take(Color3.fromRGB(c[1],c[2],c[3]),nil,true)
+        end
+      end)
+    end
+
+    Drag(sv,function(i:InputObject)
+      local p,a,b = Pos(i),sv.AbsolutePosition,sv.AbsoluteSize
+      local x = math.clamp((p.X-a.X)/math.max(b.X,1),0,1)
+      local y = 1-math.clamp((p.Y-a.Y)/math.max(b.Y,1),0,1)
+      if x == sat and y == val then return end
+      sat,val = x,y
+      Put(nil,true)
+    end)
+    Drag(hb,function(i:InputObject)
+      local y = math.clamp((Pos(i).Y-hb.AbsolutePosition.Y)/math.max(hb.AbsoluteSize.Y,1),0,1)
+      if y == hue then return end
+      hue = y
+      Put(nil,true)
+    end)
+    Drag(ab,function(i:InputObject)
+      local y = 1-math.clamp((Pos(i).Y-ab.AbsolutePosition.Y)/math.max(ab.AbsoluteSize.Y,1),0,1)
+      if y == alpha then return end
+      alpha = y
+      Put(color,true)
+    end)
+    Paint()
+  end
+
+  local open = false
+  head.Activated:Connect(function()
+    open = not open
+    if open and not body then Build() end
+    if body then body.Visible = open end
+  end)
+
+  h = Handle(function() return color end)
+  function h:Get() return color end
+  function h:Set(...:any)
+    local a,b,_,d = ...
+    local c = ParseColor(...)
+    if c then
+      local al = (typeof(a) == "Color3" or type(a) == "string") and b or d
+      Take(c,type(al) == "number" and al or nil,false)
+    end
+    return self
+  end
+  function h:Title(t:string) head.Text = t return self end
+  Paint()
   return h
 end
 
@@ -768,13 +1075,13 @@ function box:Input(text:string,cb:any)
     BorderSizePixel = 0,
     Text = text,
     Font = Enum.Font.GothamMedium,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = "Text",
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
     Parent = row,
   })
-  local box = New("TextBox",{
+  local field = New("TextBox",{
     Size = UDim2.new(.6,-5,1,-6),
     Position = UDim2.new(.4,1,0,3),
     BackgroundColor3 = "Input",
@@ -783,7 +1090,7 @@ function box:Input(text:string,cb:any)
     PlaceholderColor3 = "Dim",
     Text = "",
     Font = Enum.Font.GothamMedium,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = "Text",
     TextXAlignment = Enum.TextXAlignment.Left,
     ClearTextOnFocus = false,
@@ -791,14 +1098,14 @@ function box:Input(text:string,cb:any)
     C = 3,
     Parent = row,
   })
-  New("UIPadding",{PaddingLeft = UDim.new(0,4),PaddingRight = UDim.new(0,4),Parent = box})
-  box.FocusLost:Connect(function()
-    if cb then task.spawn(cb,box.Text) end
+  New("UIPadding",{PaddingLeft = UDim.new(0,4),PaddingRight = UDim.new(0,4),Parent = field})
+  field.FocusLost:Connect(function()
+    if cb then task.spawn(cb,field.Text) end
   end)
-  local h = Handle(function() return box.Text end)
+  local h = Handle(function() return field.Text end)
   function h:Title(t:string) lab.Text = t return self end
-  function h:Text(t:string) box.Text = t return self end
-  function h:Placeholder(t:string) box.PlaceholderText = t return self end
+  function h:Text(t:string) field.Text = t return self end
+  function h:Placeholder(t:string) field.PlaceholderText = t return self end
   return h
 end
 
@@ -816,7 +1123,7 @@ function box:Folder(title:string,open:boolean?)
     AutoButtonColor = false,
     Text = title,
     Font = Enum.Font.GothamMedium,
-    TextSize = 13,
+    TextSize = 12,
     TextColor3 = "Text",
     TextXAlignment = Enum.TextXAlignment.Left,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -837,7 +1144,7 @@ function box:Folder(title:string,open:boolean?)
   local inner = New("Frame",{Size = UDim2.new(1,0,0,0),AutomaticSize = Enum.AutomaticSize.Y,BackgroundTransparency = 1,BorderSizePixel = 0,Visible = is,LayoutOrder = 2,Parent = f})
   New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,3),Parent = inner})
 
-  local folder:any = setmetatable({_n = 0,_host = inner},box)
+  local folder:any = setmetatable({_n = 0,_host = inner,_w = self._w},box)
   function folder:Action(state:boolean?)
     if state == nil then is = not is else is = state == true end
     inner.Visible = is
@@ -866,6 +1173,7 @@ function lib:Window(title:string,options:{[string]:any}?)
     BackgroundColor3 = "Window",
     BorderSizePixel = 0,
     ClipsDescendants = true,
+    Visible = env.__FraXShown ~= false,
     ZIndex = top,
     C = 3,
     Parent = gui,
@@ -932,7 +1240,7 @@ function lib:Window(title:string,options:{[string]:any}?)
     return Twn(main,{Size = goal},.16)
   end
 
-  local win:any = setmetatable({_n = 0,Frame = main},box)
+  local win:any = setmetatable({_n = 0,Frame = main,_w = size.X-8},box)
   win._make = function()
     local body = New("ScrollingFrame",{
       Name = "Body",
@@ -1007,18 +1315,28 @@ function lib:Window(title:string,options:{[string]:any}?)
     end)
   end
 
-  if opts.Keybind then
-    if keyconn then keyconn:Disconnect() end
-    bluron = true
-    Show(gui,gui.Enabled)
-    keyconn = uis.InputBegan:Connect(function(i:InputObject,gp:boolean)
-      if gp or i.KeyCode ~= opts.Keybind then return end
-      local cur = env.__FraX
-      if typeof(cur) == "Instance" then Show(cur,not cur.Enabled) end
-    end)
-  end
-
   return win
 end
+
+setmetatable(lib,{
+  __index = function(_,k:any)
+    if k == "Keybind" then return key end
+    if k == "Blur" then return bluron end
+    return nil
+  end,
+  __newindex = function(t:any,k:any,v:any)
+    if k == "Keybind" then
+      key = v
+      Update()
+      return
+    end
+    if k == "Blur" then
+      bluron = v == true
+      Update()
+      return
+    end
+    rawset(t,k,v)
+  end,
+})
 
 return lib
