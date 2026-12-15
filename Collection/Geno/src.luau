@@ -194,11 +194,7 @@ local function Hover(trigger:any,target:any,hoverRole:string?,normalRole:string?
 end
 
 local function Pos(i:InputObject):Vector2
-  if i.UserInputType == touch then
-    local p,o = i.Position,guis:GetGuiInset()
-    return Vector2.new(p.X+o.X,p.Y+o.Y)
-  end
-  return uis:GetMouseLocation()
+  return i.UserInputType == touch and Vector2.new(i.Position.X,i.Position.Y) or uis:GetMouseLocation()
 end
 
 local function Drag(obj:any,fn:(InputObject)->(),fin:(()->())?)
@@ -210,10 +206,18 @@ local function Drag(obj:any,fn:(InputObject)->(),fin:(()->())?)
     fn(i)
     local move:any,done:any
     move = uis.InputChanged:Connect(function(m:InputObject)
-      if m == i or m.UserInputType == mousemove or m.UserInputType == touch then fn(m) end
+      if t == touch then
+        if m == i then fn(m) end
+      elseif m.UserInputType == mousemove then
+        fn(m)
+      end
     end)
     done = uis.InputEnded:Connect(function(e:InputObject)
-      if e.UserInputType ~= t then return end
+      if t == touch then
+        if e ~= i then return end
+      elseif e.UserInputType ~= t then
+        return
+      end
       move:Disconnect()
       done:Disconnect()
       if sf then sf.ScrollingEnabled = true end
