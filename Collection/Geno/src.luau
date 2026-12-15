@@ -369,7 +369,7 @@ local function Blur(state:boolean)
 end
 
 local function Update()
-  Blur(bluron and env.__FraXShown ~= false)
+  Blur(bluron and env.__FraXShown == true)
 end
 
 local function Show(state:boolean)
