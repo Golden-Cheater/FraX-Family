@@ -224,6 +224,20 @@ print(fruit:Get())
 print(fruit.Value)
 ```
 
+## Searchable:
+
+```Luau
+local fruit = farm:Dropdown("Fruit",{
+  Searchable = true,
+  Column = {
+    "Apple",
+    "Orange",
+    "Banana",
+    "Lemon"
+  }
+},print)
+```
+
 ## Multi-select:
 
 ```Luau
@@ -327,6 +341,30 @@ print(color.Value)
 
 -- Rename.
 color:Title("Accent")
+```
+
+# Binds:
+
+```Luau,
+local bind = farm:Bind("Toggle",function()
+  print("Activated")
+end)
+```
+
+## Bind Methods:
+
+```Luau
+-- Set key.
+bind:Key("Q")
+
+-- Get current key.
+print(bind:Get())
+
+-- Call callback.
+bind:Action()
+
+-- Rename.
+bind:Title("New Bind")
 ```
 
 # Themes:
