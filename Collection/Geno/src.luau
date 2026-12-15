@@ -46,7 +46,7 @@ local themes:any = {
     Magma = magma,
   },
 }
-local tracked:{[any]:{[string]:string}} = setmetatable({},{__mode = "k"})::any
+local tracked:{[any]:{[string]:string}} = {}
 local function Pal():any return themes.Presets[themes.Current] end
 
 lib.Theme = {}
@@ -262,9 +262,11 @@ local function Handle(read:()->any,str:(()->string)?):any
 end
 
 local curscale = 1
+local vx = 1008
 local function Scale():number
   local cam = workspace.CurrentCamera
   local v = cam and cam.ViewportSize or Vector2.new(1920,1080)
+  vx = math.max(v.X,1)
   curscale = math.max(math.min(v.X/1008,v.Y/450),.8)
   return curscale
 end
@@ -274,13 +276,53 @@ local nextx:number? = nil
 local top = 1
 local mscale:any = nil
 
+local function Pin(e:any)
+  e.frame.Position = UDim2.new(.5+e.x/1008,0,0,e.y*curscale)
+end
+
 local function Apply()
   local s = Scale()
   for _,w in layout do
-    w.frame.Position = UDim2.new(.5,w.x*s,0,w.y*s)
+    Pin(w)
     w.ui.Scale = s
   end
   if mscale then mscale.Scale = s/.8 end
+end
+
+local function Mount(frame:any,ui:any,x:number,y:number):any
+  local e = {frame = frame,ui = ui,x = x,y = y}
+  table.insert(layout,e)
+  frame.Destroying:Once(function()
+    local i = table.find(layout,e)
+    if i then table.remove(layout,i) end
+    Cancel(frame)
+  end)
+  Pin(e)
+  return e
+end
+
+local function Float(header:any,e:any)
+  header.InputBegan:Connect(function(i:InputObject)
+    local t = i.UserInputType
+    if t ~= mousebtn and t ~= touch then return end
+    top += 1
+    e.frame.ZIndex = top
+    local p0,x0,y0 = i.Position,e.x,e.y
+    local move:any,done:any
+    move = uis.InputChanged:Connect(function(m:InputObject)
+      if m.UserInputType == mousemove or m.UserInputType == touch then
+        e.x = x0+(m.Position.X-p0.X)*1008/vx
+        e.y = math.max(y0+(m.Position.Y-p0.Y)/curscale,0)
+        Pin(e)
+      end
+    end)
+    done = uis.InputEnded:Connect(function(en:InputObject)
+      if en.UserInputType == t then
+        move:Disconnect()
+        done:Disconnect()
+      end
+    end)
+  end)
 end
 
 local conn:RBXScriptConnection? = nil
@@ -317,7 +359,6 @@ local function Blur(state:boolean)
       Parent = lighting
     })
   end
-
   if blur then
     blur.Enabled = state
   end
@@ -334,11 +375,88 @@ local function Show(state:boolean)
   local mob = env.__FraXMobile
   for _,v in gui:GetChildren() do
     if v ~= mob and v:IsA("GuiObject") then
-      v.Visible = state
+      v.Visible = state and not v:GetAttribute("Closed")
     end
   end
   Update()
 end
+
+local blacklisted = {
+  Enum.KeyCode.Unknown,
+  Enum.KeyCode.W,
+  Enum.KeyCode.A,
+  Enum.KeyCode.S,
+  Enum.KeyCode.D,
+  Enum.KeyCode.Slash,
+  Enum.KeyCode.Tab,
+  Enum.KeyCode.Escape
+}
+
+local keys = {
+  Enum.KeyCode.Zero,
+  Enum.KeyCode.One,
+  Enum.KeyCode.Two,
+  Enum.KeyCode.Three,
+  Enum.KeyCode.Four,
+  Enum.KeyCode.Five,
+  Enum.KeyCode.Six,
+  Enum.KeyCode.Seven,
+  Enum.KeyCode.Eight,
+  Enum.KeyCode.Nine
+}
+
+local knames:{[any]:string} = {
+  [Enum.KeyCode.LeftControl] = "LCTRL",
+  [Enum.KeyCode.RightControl] = "RCTRL",
+  [Enum.KeyCode.LeftShift] = "LSHIFT",
+  [Enum.KeyCode.RightShift] = "RSHIFT",
+  [Enum.KeyCode.LeftAlt] = "LALT",
+  [Enum.KeyCode.RightAlt] = "RALT",
+  [Enum.KeyCode.Backspace] = "BKSP",
+  [Enum.KeyCode.Return] = "ENTER",
+  [Enum.KeyCode.CapsLock] = "CAPS",
+  [Enum.KeyCode.Delete] = "DEL",
+  [Enum.KeyCode.Insert] = "INS",
+  [Enum.KeyCode.PageUp] = "PGUP",
+  [Enum.KeyCode.PageDown] = "PGDN",
+  [Enum.UserInputType.MouseButton1] = "MB1",
+  [Enum.UserInputType.MouseButton2] = "MB2",
+  [Enum.UserInputType.MouseButton3] = "MB3",
+}
+
+local blocked:{[any]:boolean} = {}
+for _,k in blacklisted do blocked[k] = true end
+
+local lookup:{[string]:any}? = nil
+local function KeyName(k:any):string
+  local n = knames[k]
+  if n then return n end
+  local d = table.find(keys,k)
+  if d then return tostring(d-1) end
+  return string.upper(k.Name)
+end
+local function KeyFrom(s:string):any
+  if not lookup then
+    local l:{[string]:any} = {}
+    for _,k in Enum.KeyCode:GetEnumItems() do l[string.upper(k.Name)] = k end
+    l.MOUSEBUTTON1 = mousebtn
+    l.MOUSEBUTTON2 = Enum.UserInputType.MouseButton2
+    l.MOUSEBUTTON3 = Enum.UserInputType.MouseButton3
+    for k,n in knames do l[n] = k end
+    for i,k in keys do l[tostring(i-1)] = k end
+    lookup = l
+  end
+  return (lookup::any)[string.upper(s)]
+end
+local function KeyOf(i:InputObject):any
+  if i.KeyCode ~= Enum.KeyCode.Unknown then return i.KeyCode end
+  local t = i.UserInputType
+  if t == mousebtn or t == Enum.UserInputType.MouseButton2 or t == Enum.UserInputType.MouseButton3 then return t end
+  return nil
+end
+
+local binds:{any} = {}
+local capture:any = nil
 
 local function Mobile(parent:Instance)
   local frame = New("Frame",{
@@ -444,12 +562,24 @@ local function GetGui():any
       Apply()
     end)
     keyconn = uis.InputBegan:Connect(function(i:InputObject,gp:boolean)
-      if key and not gp and i.KeyCode == key then Show(not env.__FraXShown) end
+      local k = KeyOf(i)
+      if capture then
+        if k then capture(k) end
+        return
+      end
+      if gp or not k then return end
+      if k == key then Show(not env.__FraXShown) end
+      for _,b in binds do
+        if b.key == k and b.fn then task.spawn(b.fn,k) end
+      end
     end)
     Update()
     ui.Destroying:Once(function()
       if env.__FraX == ui then env.__FraX = nil end
       table.clear(layout)
+      table.clear(tracked)
+      table.clear(binds)
+      capture = nil
       nextx = nil
       top = 1
       mscale = nil
@@ -556,6 +686,69 @@ function box:Button(text:string,cb:any)
     if cb then task.spawn(cb) end
     return self
   end
+  return h
+end
+
+function box:Bind(text:string,cb:any)
+  local row = Row(self,"TextButton",42)
+  row.Text = text
+  Hover(row,row)
+  row.MouseButton1Down:Connect(function() Twn(row,{BackgroundColor3 = Pal().Btn_Press},.06) end)
+  row.MouseButton1Up:Connect(function()
+    Twn(row,{BackgroundColor3 = uis.MouseEnabled and Pal().Btn_Hover or Pal().Btn},.14)
+  end)
+  local entry = {key = nil,fn = cb}
+  table.insert(binds,entry)
+  local tag = New("TextButton",{
+    Size = UDim2.fromOffset(40,22),
+    AnchorPoint = Vector2.new(1,.5),
+    Position = UDim2.new(1,40,.5,0),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    AutoButtonColor = false,
+    Text = "...",
+    Font = Enum.Font.GothamMedium,
+    TextSize = 10,
+    TextColor3 = "Dim",
+    TextXAlignment = Enum.TextXAlignment.Right,
+    TextTruncate = Enum.TextTruncate.AtEnd,
+    Parent = row,
+  })
+  local function Draw(listening:boolean?)
+    local k = entry.key
+    tag.Text = listening and "?" or (k and KeyName(k) or "...")
+    Props(tag,{TextColor3 = (listening or k) and "Bar_Line" or "Dim"})
+  end
+  tag.Activated:Connect(function()
+    if capture then capture(nil) end
+    Draw(true)
+    local function me(k:any)
+      if k ~= nil and k ~= Enum.KeyCode.Escape and blocked[k] then return end
+      capture = nil
+      if k ~= nil and k ~= Enum.KeyCode.Escape then entry.key = k end
+      Draw()
+    end
+    capture = me
+  end)
+  row.Activated:Connect(function()
+    if cb then task.spawn(cb,entry.key) end
+  end)
+  local h = Handle(function() return entry.key end,function() return entry.key and KeyName(entry.key) or "" end)
+  function h:Get() return entry.key end
+  function h:Key(k:any)
+    if type(k) == "string" then k = KeyFrom(k) end
+    if k == nil or not blocked[k] then
+      entry.key = k
+      Draw()
+    end
+    return self
+  end
+  function h:Title(t:string) row.Text = t return self end
+  function h:Action()
+    if cb then task.spawn(cb,entry.key) end
+    return self
+  end
+  Draw()
   return h
 end
 
@@ -681,12 +874,14 @@ function box:Dropdown(text:string,opts:any,cb:any)
     if col or type(k) == "number" then table.insert(items,opt) end
   end
   local lim:any = o.Limit
-  local multi = lim == true or (type(lim) == "number" and lim >= 1)
+  local multi = lim == false or (type(lim) == "number" and lim >= 2)
   local cap:number = type(lim) == "number" and math.floor(lim) or math.huge
+  local find = o.Searchable == true
 
   local title = text
   local picks:{any} = {}
   local over:any = nil
+  local query = ""
   local row = Row(self)
   row.AutomaticSize = Enum.AutomaticSize.Y
   New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,0),Parent = row})
@@ -732,6 +927,9 @@ function box:Dropdown(text:string,opts:any,cb:any)
   local function Open(state:boolean)
     list.Visible = state
     Twn(arrow,{Rotation = state and 180 or 0},.15)
+  end
+  local function Fit(opt:any,b:any)
+    b.Visible = query == "" or string.find(string.lower(tostring(opt)),query,1,true) ~= nil
   end
   local function Look(opt:any)
     local b = btns[opt]
@@ -796,10 +994,35 @@ function box:Dropdown(text:string,opts:any,cb:any)
     end)
     b.Activated:Connect(function() Pick(opt) end)
     btns[opt] = b
+    if query ~= "" then Fit(opt,b) end
   end
   head.Activated:Connect(function()
     if not built then
       built = true
+      if find then
+        local sb = New("TextBox",{
+          Size = UDim2.new(1,0,0,20),
+          BackgroundColor3 = "Input",
+          BorderSizePixel = 0,
+          PlaceholderText = "Search...",
+          PlaceholderColor3 = "Dim",
+          Text = "",
+          Font = Enum.Font.GothamMedium,
+          TextSize = 12,
+          TextColor3 = "Text",
+          TextXAlignment = Enum.TextXAlignment.Left,
+          ClearTextOnFocus = false,
+          ClipsDescendants = true,
+          LayoutOrder = 0,
+          C = 3,
+          Parent = list,
+        })
+        New("UIPadding",{PaddingLeft = UDim.new(0,6),PaddingRight = UDim.new(0,6),Parent = sb})
+        sb:GetPropertyChangedSignal("Text"):Connect(function()
+          query = string.lower(sb.Text)
+          for opt,b in btns do Fit(opt,b) end
+        end)
+      end
       for _,opt in items do Make(opt) end
     end
     Open(not list.Visible)
@@ -835,6 +1058,7 @@ function box:Dropdown(text:string,opts:any,cb:any)
       local b = btns[opt]
       if b then
         Cancel(b)
+        tracked[b] = nil
         b:Destroy()
         btns[opt] = nil
       end
@@ -882,8 +1106,8 @@ local chan = {"R:","G:","B:"}
 
 function box:ColorWheel(text:string,cb:any,opts:any)
   local o:any = type(opts) == "table" and opts or {}
-  local n:number = (self._w or 112)-6
-  local s:number = n-26
+  local root:any = self._root
+  local n,s = 92,66
   local hue,sat,val,alpha = 0,0,1,1
   local color = white
   local def = o.Default ~= nil and ParseColor(o.Default) or nil
@@ -895,25 +1119,9 @@ function box:ColorWheel(text:string,cb:any,opts:any)
   end
   if type(o.Alpha) == "number" then alpha = math.clamp(o.Alpha,0,1) end
 
-  local row = Row(self)
-  row.AutomaticSize = Enum.AutomaticSize.Y
-  New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,0),Parent = row})
-  local head = New("TextButton",{
-    Size = UDim2.new(1,0,0,22),
-    BackgroundTransparency = 1,
-    BorderSizePixel = 0,
-    AutoButtonColor = false,
-    Text = text,
-    Font = Enum.Font.GothamMedium,
-    TextSize = 12,
-    TextColor3 = "Text",
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-    LayoutOrder = 1,
-    Parent = row,
-  })
-  New("UIPadding",{PaddingLeft = UDim.new(0,5),PaddingRight = UDim.new(0,22),Parent = head})
-  Hover(head,row)
+  local row = Row(self,"TextButton",22)
+  row.Text = text
+  Hover(row,row)
   local swatch = New("Frame",{
     Size = UDim2.fromOffset(14,14),
     AnchorPoint = Vector2.new(.5,.5),
@@ -921,10 +1129,10 @@ function box:ColorWheel(text:string,cb:any,opts:any)
     BackgroundColor3 = color,
     BorderSizePixel = 0,
     C = 3,
-    Parent = head,
+    Parent = row,
   })
 
-  local body:any,sv:any,cur:any,ring:any,hb:any,hcur:any,ab:any,acur:any
+  local main:any,ttl:any,sv:any,cur:any,ring:any,hb:any,hcur:any,ab:any,acur:any
   local fields:{any} = {}
   local rgb:{number} = {-1,-1,-1}
   local h:any
@@ -962,93 +1170,168 @@ function box:ColorWheel(text:string,cb:any,opts:any)
     Put(c,fire)
   end
 
-  local function Build()
-    body = New("Frame",{Size = UDim2.new(1,0,0,n+6),BackgroundTransparency = 1,BorderSizePixel = 0,LayoutOrder = 2,Parent = row})
-    local pad = New("Frame",{
-      Size = UDim2.fromOffset(n,n),
-      AnchorPoint = Vector2.new(.5,0),
-      Position = UDim2.new(.5,0,0,3),
-      BackgroundTransparency = 1,
-      BorderSizePixel = 0,
-      Parent = body,
-    })
-    sv = New("Frame",{Size = UDim2.fromOffset(s,s),BackgroundColor3 = Color3.fromHSV(hue,1,1),BorderSizePixel = 0,C = 2,Parent = pad})
-    local wl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = sv})
-    New("UIGradient",{Transparency = NumberSequence.new(0,1),Parent = wl})
-    local bl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = black,BorderSizePixel = 0,C = 2,Parent = sv})
-    New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(1,0),Parent = bl})
-    cur = New("Frame",{Size = UDim2.fromOffset(8,8),AnchorPoint = Vector2.new(.5,.5),BackgroundTransparency = 1,BorderSizePixel = 0,C = 4,Parent = sv})
-    ring = New("UIStroke",{Color = white,Thickness = 1,Parent = cur})
-
-    hb = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+3,0),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = pad})
-    New("UIGradient",{Rotation = 90,Color = huebar,Parent = hb})
-    hcur = New("Frame",{Size = UDim2.new(1,0,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = black,BorderSizePixel = 0,Parent = hb})
-
-    ab = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+16,0),BackgroundColor3 = color,BorderSizePixel = 0,C = 2,Parent = pad})
-    New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(0,1),Parent = ab})
-    acur = New("Frame",{Size = UDim2.new(1,4,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = white,BorderSizePixel = 0,Parent = ab})
-
-    for i = 1,3 do
-      local f = New("TextBox",{
-        Size = UDim2.new(1/3,-2,0,23),
-        Position = UDim2.new((i-1)/3,i-1,0,s+3),
-        BackgroundColor3 = "Input",
-        BorderSizePixel = 0,
-        PlaceholderText = "",
-        Text = "",
-        Font = Enum.Font.GothamMedium,
-        TextSize = 10,
-        TextColor3 = "Text",
-        ClearTextOnFocus = false,
-        C = 3,
-        Parent = pad,
-      })
-      fields[i] = f
-      f.Focused:Connect(function()
-        f.Text = tostring(rgb[i])
-        f.SelectionStart = 1
-        f.CursorPosition = #f.Text+1
-      end)
-      f.FocusLost:Connect(function()
-        local v = tonumber(f.Text)
-        f.Text = chan[i]..rgb[i]
-        if v then
-          local c = {rgb[1],rgb[2],rgb[3]}
-          c[i] = math.clamp(math.floor(v+.5),0,255)
-          Take(Color3.fromRGB(c[1],c[2],c[3]),nil,true)
-        end
-      end)
-    end
-
-    Drag(sv,function(i:InputObject)
-      local p,a,b = Pos(i),sv.AbsolutePosition,sv.AbsoluteSize
-      local x = math.clamp((p.X-a.X)/math.max(b.X,1),0,1)
-      local y = 1-math.clamp((p.Y-a.Y)/math.max(b.Y,1),0,1)
-      if x == sat and y == val then return end
-      sat,val = x,y
-      Put(nil,true)
-    end)
-    Drag(hb,function(i:InputObject)
-      local y = math.clamp((Pos(i).Y-hb.AbsolutePosition.Y)/math.max(hb.AbsoluteSize.Y,1),0,1)
-      if y == hue then return end
-      hue = y
-      Put(nil,true)
-    end)
-    Drag(ab,function(i:InputObject)
-      local y = 1-math.clamp((Pos(i).Y-ab.AbsolutePosition.Y)/math.max(ab.AbsoluteSize.Y,1),0,1)
-      if y == alpha then return end
-      alpha = y
-      Put(color,true)
-    end)
-    Paint()
-  end
-
   local open = false
-  head.Activated:Connect(function()
-    open = not open
-    if open and not body then Build() end
-    if body then body.Visible = open end
-  end)
+  local function Toggle(state:boolean)
+    open = state
+    if state and not main then
+      local gui = GetGui()
+      local sc = Scale()
+      top += 1
+      main = New("Frame",{
+        Name = "Picker",
+        Size = UDim2.fromOffset(100,n+26),
+        BackgroundColor3 = "Window",
+        BorderSizePixel = 0,
+        ClipsDescendants = true,
+        ZIndex = top,
+        C = 3,
+        Parent = gui,
+      })
+      local ui = New("UIScale",{Scale = sc,Parent = main})
+      local py = root.E.y+math.max((row.AbsolutePosition.Y-root.Frame.AbsolutePosition.Y)/sc,0)
+      local e = Mount(main,ui,root.E.x+root.W+8,py)
+
+      local header = New("Frame",{
+        Name = "Header",
+        Size = UDim2.new(1,0,0,18),
+        BackgroundColor3 = "Title_Bg",
+        BorderSizePixel = 0,
+        C = 3,
+        Parent = main,
+      })
+      New("Frame",{
+        Name = "Flat",
+        Size = UDim2.new(1,0,0,1),
+        Position = UDim2.new(0,0,1,-1),
+        BackgroundColor3 = "Title_Bg",
+        BorderSizePixel = 0,
+        Parent = header,
+      })
+      New("Frame",{
+        Name = "Accent",
+        Size = UDim2.new(1,0,0,1),
+        BackgroundColor3 = "Bar_Line",
+        BorderSizePixel = 0,
+        Parent = header,
+      })
+      ttl = New("TextLabel",{
+        Name = "Title",
+        Size = UDim2.new(1,-22,1,0),
+        Position = UDim2.fromOffset(5,0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Text = row.Text,
+        Font = Enum.Font.GothamMedium,
+        TextSize = 12,
+        TextColor3 = "Text",
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextTruncate = Enum.TextTruncate.AtEnd,
+        Parent = header,
+      })
+      local close = New("TextButton",{
+        Name = "Close",
+        Size = UDim2.fromOffset(18,18),
+        Position = UDim2.new(1,-18,0,0),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Text = "x",
+        Font = Enum.Font.GothamMedium,
+        TextSize = 13,
+        TextColor3 = "Dim",
+        Parent = header,
+      })
+      close.Activated:Connect(function() Toggle(false) end)
+      Float(header,e)
+
+      local pad = New("Frame",{
+        Size = UDim2.fromOffset(n,n),
+        AnchorPoint = Vector2.new(.5,0),
+        Position = UDim2.new(.5,0,0,22),
+        BackgroundTransparency = 1,
+        BorderSizePixel = 0,
+        Parent = main,
+      })
+      sv = New("Frame",{Size = UDim2.fromOffset(s,s),BackgroundColor3 = Color3.fromHSV(hue,1,1),BorderSizePixel = 0,C = 2,Parent = pad})
+      local wl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = sv})
+      New("UIGradient",{Transparency = NumberSequence.new(0,1),Parent = wl})
+      local bl = New("Frame",{Size = UDim2.fromScale(1,1),BackgroundColor3 = black,BorderSizePixel = 0,C = 2,Parent = sv})
+      New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(1,0),Parent = bl})
+      cur = New("Frame",{Size = UDim2.fromOffset(8,8),AnchorPoint = Vector2.new(.5,.5),BackgroundTransparency = 1,BorderSizePixel = 0,C = 4,Parent = sv})
+      ring = New("UIStroke",{Color = white,Thickness = 1,Parent = cur})
+
+      hb = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+3,0),BackgroundColor3 = white,BorderSizePixel = 0,C = 2,Parent = pad})
+      New("UIGradient",{Rotation = 90,Color = huebar,Parent = hb})
+      hcur = New("Frame",{Size = UDim2.new(1,0,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = black,BorderSizePixel = 0,Parent = hb})
+
+      ab = New("Frame",{Size = UDim2.fromOffset(10,s),Position = UDim2.fromOffset(s+16,0),BackgroundColor3 = color,BorderSizePixel = 0,C = 2,Parent = pad})
+      New("UIGradient",{Rotation = 90,Transparency = NumberSequence.new(0,1),Parent = ab})
+      acur = New("Frame",{Size = UDim2.new(1,4,0,2),AnchorPoint = Vector2.new(.5,.5),BackgroundColor3 = white,BorderSizePixel = 0,Parent = ab})
+
+      for i = 1,3 do
+        local f = New("TextBox",{
+          Size = UDim2.new(1/3,-2,0,23),
+          Position = UDim2.new((i-1)/3,i-1,0,s+3),
+          BackgroundColor3 = "Input",
+          BorderSizePixel = 0,
+          PlaceholderText = "",
+          Text = "",
+          Font = Enum.Font.GothamMedium,
+          TextSize = 10,
+          TextColor3 = "Text",
+          ClearTextOnFocus = false,
+          C = 3,
+          Parent = pad,
+        })
+        fields[i] = f
+        f.Focused:Connect(function()
+          f.Text = tostring(rgb[i])
+          f.SelectionStart = 1
+          f.CursorPosition = #f.Text+1
+        end)
+        f.FocusLost:Connect(function()
+          local v = tonumber(f.Text)
+          f.Text = chan[i]..rgb[i]
+          if v then
+            local c = {rgb[1],rgb[2],rgb[3]}
+            c[i] = math.clamp(math.floor(v+.5),0,255)
+            Take(Color3.fromRGB(c[1],c[2],c[3]),nil,true)
+          end
+        end)
+      end
+
+      Drag(sv,function(i:InputObject)
+        local p,a,b = Pos(i),sv.AbsolutePosition,sv.AbsoluteSize
+        local x = math.clamp((p.X-a.X)/math.max(b.X,1),0,1)
+        local y = 1-math.clamp((p.Y-a.Y)/math.max(b.Y,1),0,1)
+        if x == sat and y == val then return end
+        sat,val = x,y
+        Put(nil,true)
+      end)
+      Drag(hb,function(i:InputObject)
+        local y = math.clamp((Pos(i).Y-hb.AbsolutePosition.Y)/math.max(hb.AbsoluteSize.Y,1),0,1)
+        if y == hue then return end
+        hue = y
+        Put(nil,true)
+      end)
+      Drag(ab,function(i:InputObject)
+        local y = 1-math.clamp((Pos(i).Y-ab.AbsolutePosition.Y)/math.max(ab.AbsoluteSize.Y,1),0,1)
+        if y == alpha then return end
+        alpha = y
+        Put(color,true)
+      end)
+      Paint()
+    end
+    if main then
+      main:SetAttribute("Closed",not state)
+      main.Visible = state and env.__FraXShown ~= false
+      if state then
+        top += 1
+        main.ZIndex = top
+      end
+    end
+  end
+  row.Activated:Connect(function() Toggle(not open) end)
 
   h = Handle(function() return color end)
   function h:Get() return color end
@@ -1061,7 +1344,11 @@ function box:ColorWheel(text:string,cb:any,opts:any)
     end
     return self
   end
-  function h:Title(t:string) head.Text = t return self end
+  function h:Title(t:string)
+    row.Text = t
+    if ttl then ttl.Text = t end
+    return self
+  end
   Paint()
   return h
 end
@@ -1144,7 +1431,7 @@ function box:Folder(title:string,open:boolean?)
   local inner = New("Frame",{Size = UDim2.new(1,0,0,0),AutomaticSize = Enum.AutomaticSize.Y,BackgroundTransparency = 1,BorderSizePixel = 0,Visible = is,LayoutOrder = 2,Parent = f})
   New("UIListLayout",{SortOrder = Enum.SortOrder.LayoutOrder,Padding = UDim.new(0,3),Parent = inner})
 
-  local folder:any = setmetatable({_n = 0,_host = inner,_w = self._w},box)
+  local folder:any = setmetatable({_n = 0,_host = inner,_w = self._w,_root = self._root},box)
   function folder:Action(state:boolean?)
     if state == nil then is = not is else is = state == true end
     inner.Visible = is
@@ -1169,7 +1456,6 @@ function lib:Window(title:string,options:{[string]:any}?)
   local main = New("Frame",{
     Name = "Holder",
     Size = UDim2.fromOffset(size.X,32),
-    Position = UDim2.new(.5,x*scale,0,y*scale),
     BackgroundColor3 = "Window",
     BorderSizePixel = 0,
     ClipsDescendants = true,
@@ -1179,6 +1465,7 @@ function lib:Window(title:string,options:{[string]:any}?)
     Parent = gui,
   })
   local ui = New("UIScale",{Scale = scale,Parent = main})
+  local entry = Mount(main,ui,x,y)
 
   local header = New("Frame",{
     Name = "Header",
@@ -1240,7 +1527,8 @@ function lib:Window(title:string,options:{[string]:any}?)
     return Twn(main,{Size = goal},.16)
   end
 
-  local win:any = setmetatable({_n = 0,Frame = main,_w = size.X-8},box)
+  local win:any = setmetatable({_n = 0,Frame = main,E = entry,W = size.X,_w = size.X-8},box)
+  win._root = win
   win._make = function()
     local body = New("ScrollingFrame",{
       Name = "Body",
@@ -1283,37 +1571,7 @@ function lib:Window(title:string,options:{[string]:any}?)
 
   toggle.Activated:Connect(function() win:Minimize() end)
 
-  local entry = {frame = main,ui = ui,x = x,y = y}
-  table.insert(layout,entry)
-  main.Destroying:Once(function()
-    local i = table.find(layout,entry)
-    if i then table.remove(layout,i) end
-    Cancel(main)
-  end)
-
-  if opts.Lock == false then
-    header.InputBegan:Connect(function(i:InputObject)
-      local t = i.UserInputType
-      if t ~= mousebtn and t ~= touch then return end
-      top += 1
-      main.ZIndex = top
-      local p0,x0,y0 = i.Position,entry.x,entry.y
-      local move:any,done:any
-      move = uis.InputChanged:Connect(function(m:InputObject)
-        if m.UserInputType == mousemove or m.UserInputType == touch then
-          entry.x = x0+(m.Position.X-p0.X)/curscale
-          entry.y = math.max(y0+(m.Position.Y-p0.Y)/curscale,0)
-          main.Position = UDim2.new(.5,entry.x*curscale,0,entry.y*curscale)
-        end
-      end)
-      done = uis.InputEnded:Connect(function(e:InputObject)
-        if e.UserInputType == t then
-          move:Disconnect()
-          done:Disconnect()
-        end
-      end)
-    end)
-  end
+  if opts.Lock == false then Float(header,entry) end
 
   return win
 end
